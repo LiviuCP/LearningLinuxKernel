@@ -1,9 +1,10 @@
 #include <cassert>
-#include <filesystem>
 #include <functional>
 #include <string_view>
 
 #include "stopwatchloader.h"
+
+#include "apputils.h"
 #include "utils.h"
 
 namespace StopWatch::Loader
@@ -13,23 +14,6 @@ namespace
 constexpr std::string_view timeoutSignalerModuleName{"timeout_signaler"};
 
 std::expected<bool, std::string> isTimeoutSignalerModuleInitiallyLoaded;
-
-std::filesystem::path getModulePath(const std::string_view moduleName)
-{
-    const std::filesystem::path applicationPath{Utilities::getApplicationPath()};
-
-    std::filesystem::path modulePath{applicationPath.parent_path().parent_path().parent_path()};
-    modulePath /= Utilities::getModulesDirRelativePath();
-    modulePath /= moduleName;
-    modulePath += Utilities::getModuleFileExtension();
-
-    return modulePath;
-}
-
-std::optional<std::string> loadKernelModule(const std::string_view moduleName)
-{
-    return Utilities::loadKernelModule(getModulePath(moduleName));
-}
 
 std::optional<std::string> loadRequiredKernelModulesImpl(
     std::function<std::optional<std::string>(const std::string_view)> loadKernelModuleCallback)
@@ -82,7 +66,7 @@ static void unloadRequiredKernelModulesImpl()
 
 std::optional<std::string> StopWatch::Loader::loadRequiredKernelModules()
 {
-    return loadRequiredKernelModulesImpl(loadKernelModule);
+    return loadRequiredKernelModulesImpl(Utilities::App::loadKernelModule);
 }
 
 void StopWatch::Loader::unloadRequiredKernelModules()
