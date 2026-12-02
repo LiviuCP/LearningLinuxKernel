@@ -3,11 +3,10 @@
 #include <expected>
 #include <string_view>
 
-#include <fcntl.h>
-#include <sys/ioctl.h>
-
 #include "stopwatchcore.h"
 #include "stopwatchsettings.h"
+
+#include "ioctlutils.h"
 
 // 9999 is an arbitrarily chosen "magic number" (in a "real" (production) system an official assignment would be
 // required; might be the major driver number)
@@ -40,34 +39,12 @@ void (*updateCurrentTimeFn)(){nullptr};
 
 bool ioctlRequestTimeoutSignal()
 {
-    bool result{false};
-    const int fd{open(devicePath.data(), O_WRONLY)};
-
-    if (fd > 0)
-    {
-        const long retVal{ioctl(fd, IOCTL_REQUEST_TIMEOUT_SIGNAL, &Settings::tickValueMs)};
-        close(fd);
-
-        result = retVal == 0;
-    }
-
-    return result;
+    return Utilities::Ioctl::ioctlIOW(devicePath.data(), IOCTL_REQUEST_TIMEOUT_SIGNAL, &Settings::tickValueMs);
 }
 
 bool ioctlCancelTimeoutSignalRequest()
 {
-    bool result{false};
-    const int fd{open(devicePath.data(), O_WRONLY)};
-
-    if (fd > 0)
-    {
-        const long retVal{ioctl(fd, IOCTL_CANCEL_TIMEOUT_SIGNAL_REQUEST, nullptr)};
-        close(fd);
-
-        result = retVal == 0;
-    }
-
-    return result;
+    return Utilities::Ioctl::ioctlIOW(devicePath.data(), IOCTL_CANCEL_TIMEOUT_SIGNAL_REQUEST);
 }
 
 void triggerAutoStop()

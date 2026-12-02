@@ -4,6 +4,7 @@
 #include <sys/ioctl.h>
 #include <unistd.h>
 
+#include "ioctlutils.h"
 #include "testutils.h"
 #include "utils.h"
 
@@ -1168,61 +1169,22 @@ std::optional<std::string> IoctlStringOpsModuleTests::readFromDeviceFile(const s
 
 void IoctlStringOpsModuleTests::ioctlEnableUserInputTrimming(bool enabled)
 {
-    const int fd{open(m_DeviceFile.c_str(), O_WRONLY)};
-
-    if (fd > 0)
-    {
-        const long retVal{ioctl(fd, IOCTL_ENABLE_USER_INPUT_TRIMMING, &enabled)};
-        close(fd);
-
-        if (retVal != 0)
-        {
-            QFAIL("Enabling/disabling trimming failed!");
-        }
-    }
+    QVERIFY2(Utilities::Ioctl::ioctlIOW(m_DeviceFile, IOCTL_ENABLE_USER_INPUT_TRIMMING, &enabled),
+             "Enabling/disabling trimming failed!");
 }
 
 bool IoctlStringOpsModuleTests::ioctlIsUserInputTrimmingEnabled()
 {
-    bool isEnabled{false};
-    const int fd{open(m_DeviceFile.c_str(), O_RDONLY)};
+    const std::optional<bool> isEnabled{
+        Utilities::Ioctl::ioctlIOR<bool>(m_DeviceFile, IOCTL_IS_USER_INPUT_TRIMMING_ENABLED)};
+    assert(isEnabled);
 
-    if (fd > 0)
-    {
-        bool isTrimmingEnabled;
-        const long retVal{ioctl(fd, IOCTL_IS_USER_INPUT_TRIMMING_ENABLED, &isTrimmingEnabled)};
-
-        if (retVal == 0)
-        {
-            isEnabled = isTrimmingEnabled;
-        }
-
-        close(fd);
-    }
-
-    return isEnabled;
+    return isEnabled && *isEnabled;
 }
 
 std::optional<size_t> IoctlStringOpsModuleTests::ioctlGetBufferSize()
 {
-    std::optional<size_t> result{0};
-    const int fd{open(m_DeviceFile.c_str(), O_RDONLY)};
-
-    if (fd > 0)
-    {
-        size_t charsCountFromBuffer;
-
-        const long retVal{ioctl(fd, IOCTL_GET_BUFFER_SIZE, (size_t*)&charsCountFromBuffer)};
-
-        if (retVal == 0)
-        {
-            result = charsCountFromBuffer;
-        }
-
-        close(fd);
-    }
-
-    return result;
+    return Utilities::Ioctl::ioctlIOR<size_t>(m_DeviceFile, IOCTL_GET_BUFFER_SIZE);
 }
 
 void IoctlStringOpsModuleTests::ioctlSetOutputPrefix(const std::string& outputPrefix)
@@ -1257,177 +1219,60 @@ void IoctlStringOpsModuleTests::ioctlSetOutputPrefix(const std::string& outputPr
 
 std::optional<size_t> IoctlStringOpsModuleTests::ioctlGetOutputPrefixSize()
 {
-    std::optional<size_t> result;
-    const int fd{open(m_DeviceFile.c_str(), O_RDONLY)};
-
-    if (fd > 0)
-    {
-        size_t outputPrefixSize;
-        const auto retVal{ioctl(fd, IOCTL_GET_OUTPUT_PREFIX_SIZE, (size_t*)&outputPrefixSize)};
-
-        if (retVal == 0)
-        {
-            result = outputPrefixSize;
-        }
-
-        close(fd);
-    }
-
-    return result;
+    return Utilities::Ioctl::ioctlIOR<size_t>(m_DeviceFile, IOCTL_GET_OUTPUT_PREFIX_SIZE);
 }
 
 void IoctlStringOpsModuleTests::ioctlEnableInputAppendMode(bool enabled)
 {
-    const int fd{open(m_DeviceFile.c_str(), O_WRONLY)};
-
-    if (fd > 0)
-    {
-        const long retVal{ioctl(fd, IOCTL_ENABLE_INPUT_APPEND_MODE, &enabled)};
-        close(fd);
-
-        if (retVal != 0)
-        {
-            QFAIL("Enabling/disabling input append mode failed!");
-        }
-    }
+    QVERIFY2(Utilities::Ioctl::ioctlIOW(m_DeviceFile, IOCTL_ENABLE_INPUT_APPEND_MODE, &enabled),
+             "Enabling/disabling input append mode failed!");
 }
 
 bool IoctlStringOpsModuleTests::ioctlIsInputAppendModeEnabled()
 {
-    bool isEnabled{false};
-    const int fd{open(m_DeviceFile.c_str(), O_RDONLY)};
+    const std::optional<bool> isEnabled{
+        Utilities::Ioctl::ioctlIOR<bool>(m_DeviceFile, IOCTL_IS_INPUT_APPEND_MODE_ENABLED)};
+    assert(isEnabled);
 
-    if (fd > 0)
-    {
-        bool isAppendingEnabled;
-        const long retVal{ioctl(fd, IOCTL_IS_INPUT_APPEND_MODE_ENABLED, &isAppendingEnabled)};
-
-        if (retVal == 0)
-        {
-            isEnabled = isAppendingEnabled;
-        }
-
-        close(fd);
-    }
-
-    return isEnabled;
+    return isEnabled && *isEnabled;
 }
 
 void IoctlStringOpsModuleTests::ioctlEnableInputFormatting(bool enabled)
 {
-    const int fd{open(m_DeviceFile.c_str(), O_WRONLY)};
-
-    if (fd > 0)
-    {
-        const long retVal{ioctl(fd, IOCTL_ENABLE_INPUT_FORMATTING, &enabled)};
-        close(fd);
-
-        if (retVal != 0)
-        {
-            QFAIL("Enabling/disabling input formatting failed!");
-        }
-    }
+    QVERIFY2(Utilities::Ioctl::ioctlIOW(m_DeviceFile, IOCTL_ENABLE_INPUT_FORMATTING, &enabled),
+             "Enabling/disabling input formatting failed!");
 }
 
 bool IoctlStringOpsModuleTests::ioctlIsInputFormattingEnabled()
 {
-    bool isEnabled{false};
-    const int fd{open(m_DeviceFile.c_str(), O_RDONLY)};
+    const std::optional<bool> isEnabled{
+        Utilities::Ioctl::ioctlIOR<bool>(m_DeviceFile, IOCTL_IS_INPUT_FORMATTING_ENABLED)};
+    assert(isEnabled);
 
-    if (fd > 0)
-    {
-        bool isFormattingEnabled;
-        const long retVal{ioctl(fd, IOCTL_IS_INPUT_FORMATTING_ENABLED, &isFormattingEnabled)};
-
-        if (retVal == 0)
-        {
-            isEnabled = isFormattingEnabled;
-        }
-
-        close(fd);
-    }
-
-    return isEnabled;
+    return isEnabled && *isEnabled;
 }
 
 bool IoctlStringOpsModuleTests::ioctlSetMaxOutputSize(size_t& value)
 {
-    bool success{false};
-    const int fd{open(m_DeviceFile.c_str(), O_RDWR)};
-
-    if (fd > 0)
-    {
-        size_t val{value};
-        const long retVal{ioctl(fd, IOCTL_SET_MAX_OUTPUT_SIZE, &val)};
-
-        if (retVal == 0)
-        {
-            value = val;
-            success = true;
-        }
-
-        close(fd);
-    }
-
-    return success;
+    return Utilities::Ioctl::ioctlIOWR(m_DeviceFile, IOCTL_SET_MAX_OUTPUT_SIZE, value);
 }
 
 std::optional<size_t> IoctlStringOpsModuleTests::ioctlGetMaxOutputSize()
 {
-    std::optional<size_t> result;
-    const int fd{open(m_DeviceFile.c_str(), O_RDONLY)};
-
-    if (fd > 0)
-    {
-        size_t maxOutputSize;
-        const auto retVal{ioctl(fd, IOCTL_GET_MAX_OUTPUT_SIZE, (size_t*)&maxOutputSize)};
-
-        if (retVal == 0)
-        {
-            result = maxOutputSize;
-        }
-
-        close(fd);
-    }
-
-    return result;
+    return Utilities::Ioctl::ioctlIOR<size_t>(m_DeviceFile, IOCTL_GET_MAX_OUTPUT_SIZE);
 }
 
 void IoctlStringOpsModuleTests::resetKernelModule()
 {
-    const int fd{open(m_DeviceFile.c_str(), O_WRONLY)};
-
-    if (fd > 0)
-    {
-        const long retVal{ioctl(fd, IOCTL_DO_MODULE_RESET, nullptr)};
-        close(fd);
-
-        if (retVal != 0)
-        {
-            QFAIL("Module reset failed!");
-        }
-    }
+    QVERIFY2(Utilities::Ioctl::ioctlIOW(m_DeviceFile, IOCTL_DO_MODULE_RESET), "Module reset failed!");
 }
 
 bool IoctlStringOpsModuleTests::isKernelModuleReset()
 {
-    bool isReset{false};
-    const int fd{open(m_DeviceFile.c_str(), O_RDONLY)};
+    const std::optional<bool> isReset{Utilities::Ioctl::ioctlIOR<bool>(m_DeviceFile, IOCTL_IS_MODULE_RESET)};
+    assert(isReset);
 
-    if (fd > 0)
-    {
-        bool isModuleReset;
-        const long retVal{ioctl(fd, IOCTL_IS_MODULE_RESET, &isModuleReset)};
-
-        if (retVal == 0)
-        {
-            isReset = isModuleReset;
-        }
-
-        close(fd);
-    }
-
-    return isReset;
+    return isReset && *isReset;
 }
 
 QTEST_APPLESS_MAIN(IoctlStringOpsModuleTests)
