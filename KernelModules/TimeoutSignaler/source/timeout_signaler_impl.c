@@ -16,7 +16,14 @@ static void reset(void)
 {
     del_timer(&timer);
 
-    current_task = NULL;
+    if (current_task)
+    {
+        // unblock the module for being closed or used by other consumers
+        module_put(THIS_MODULE);
+
+        current_task = NULL;
+    }
+
     signal_number = 0;
 }
 
@@ -87,6 +94,10 @@ long ioctl_request_timeout_signal(struct task_struct* task, size_t* timeout_peri
         timeout_period_ms = timeout_period;
         signal_number = SIGTIMEOUT;
         result = 0;
+
+        // prevent the module from being closed from the outside while the timer is active as this might cause a system
+        // crash
+        try_module_get(THIS_MODULE);
 
         start_timer();
     } while (false);
