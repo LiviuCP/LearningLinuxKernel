@@ -88,16 +88,19 @@ long ioctl_request_timeout_signal(struct task_struct* task, size_t* timeout_peri
             break;
         }
 
+        // prevent the module from being closed from the outside while the timer is active as this might cause a system
+        // crash
+        if (!try_module_get(THIS_MODULE))
+        {
+            break;
+        }
+
         pr_info("%s: ioctl_request_timeout_signal(): requested timeout signal %d\n", THIS_MODULE->name, SIGTIMEOUT);
 
         current_task = task;
         timeout_period_ms = timeout_period;
         signal_number = SIGTIMEOUT;
         result = 0;
-
-        // prevent the module from being closed from the outside while the timer is active as this might cause a system
-        // crash
-        try_module_get(THIS_MODULE);
 
         start_timer();
     } while (false);
