@@ -27,7 +27,7 @@ static struct class* timeout_signaler_class = NULL;
 static struct cdev timeout_signaler_cdev;
 
 static int major_number = 0;
-static int is_device_open = 0;
+static bool is_device_open = false;
 
 static int device_open(struct inode*, struct file*);
 static int device_release(struct inode*, struct file*);
@@ -89,25 +89,39 @@ static int timeout_signaler_init(void)
 
 static void timeout_signaler_exit(void)
 {
+    // Defensive programming: the kernel module is blocked from exiting while the timer is running
+    // However in the event of lifting this block it should be ensured that:
+    // - the timer is deleted before exiting (otherwise a system crash would occur) -> reset()
+    // - the consumer process gets a timeout signal even if this arrives earlier than expected -> trigger...()
+    destroy();
+
     do_module_cleanup();
     pr_info("%s: device with major number %d unregistered\n", THIS_MODULE->name, major_number);
 }
 
 static int device_open(struct inode* inode, struct file* file)
 {
-    int result = SUCCESS;
+    int result = -1;
 
     if (!is_device_open)
     {
         pr_info("%s: opening device\n", THIS_MODULE->name);
 
-        ++is_device_open;
-        try_module_get(THIS_MODULE);
+        is_device_open = try_module_get(THIS_MODULE);
+
+        if (is_device_open)
+        {
+            result = SUCCESS;
+        }
+        else
+        {
+            pr_err("%s: try_module_get() failed!\n", THIS_MODULE->name);
+        }
     }
     else
     {
         result = -EBUSY;
-        pr_warn("%s: device is busy\n", THIS_MODULE->name);
+        pr_err("%s: device is busy\n", THIS_MODULE->name);
     }
 
     return result;
@@ -117,7 +131,7 @@ static int device_release(struct inode* inode, struct file* file)
 {
     pr_info("%s: releasing device\n", THIS_MODULE->name);
 
-    --is_device_open;
+    is_device_open = false;
     module_put(THIS_MODULE);
 
     return SUCCESS;

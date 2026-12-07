@@ -25,7 +25,7 @@ static struct cdev string_ops_cdev;
 
 static int major_number = 0;
 static int minor_number = -1;
-static int is_device_open = 0;
+static bool is_device_open = false;
 
 static int device_open(struct inode*, struct file*);
 static int device_release(struct inode*, struct file*);
@@ -110,30 +110,35 @@ static int device_open(struct inode* inode, struct file* file)
 {
     int result = -1;
 
-    if (!is_device_open)
+    do
     {
-        minor_number = iminor(inode);
+        if (is_device_open)
+        {
+            result = -EBUSY;
+            pr_err("%s: device is busy\n", THIS_MODULE->name);
+            break;
+        }
 
+        minor_number = iminor(inode);
         pr_info("%s: opening device, minor number is: %d\n", THIS_MODULE->name, minor_number);
 
-        if (is_valid_minor_number(minor_number))
+        if (!is_valid_minor_number(minor_number))
         {
-            result = SUCCESS;
+            pr_err("%s: minor number %d is not supported!\n", THIS_MODULE->name, minor_number);
+            break;
+        }
 
-            link_minor_number_data(minor_number);
-            ++is_device_open;
-            try_module_get(THIS_MODULE);
-        }
-        else
+        is_device_open = try_module_get(THIS_MODULE);
+
+        if (!is_device_open)
         {
-            pr_alert("%s: minor number %d is not supported!\n", THIS_MODULE->name, minor_number);
+            pr_err("%s: try_module_get() failed!\n", THIS_MODULE->name);
+            break;
         }
-    }
-    else
-    {
-        result = -EBUSY;
-        pr_warn("%s: device is busy\n", THIS_MODULE->name);
-    }
+
+        link_minor_number_data(minor_number);
+        result = SUCCESS;
+    } while (false);
 
     return result;
 }
@@ -142,7 +147,7 @@ static int device_release(struct inode* inode, struct file* file)
 {
     pr_info("%s: releasing device, minor number is: %d\n", THIS_MODULE->name, minor_number);
 
-    --is_device_open;
+    is_device_open = false;
     module_put(THIS_MODULE);
 
     return SUCCESS;

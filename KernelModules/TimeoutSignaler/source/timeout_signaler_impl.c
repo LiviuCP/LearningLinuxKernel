@@ -16,7 +16,14 @@ static void reset(void)
 {
     del_timer(&timer);
 
-    current_task = NULL;
+    if (current_task)
+    {
+        // unblock the module for being closed or used by other consumers
+        module_put(THIS_MODULE);
+
+        current_task = NULL;
+    }
+
     signal_number = 0;
 }
 
@@ -41,16 +48,15 @@ static void trigger_timeout_signal(void)
         {
             pr_info("%s: successfully sent signal %d!\n", THIS_MODULE->name, info.si_signo);
         }
-
-        // unregister current task
-        reset();
     }
 }
 
-static void handle_timeout(struct timer_list* tm)
+// the static timer is used by this module hence the parameter is only added for obeying the timeout handler signature
+// requirements
+static void handle_timeout(struct timer_list* unused)
 {
     trigger_timeout_signal();
-    del_timer(tm);
+    reset();
 }
 
 static void start_timer(void)
@@ -77,6 +83,13 @@ long ioctl_request_timeout_signal(struct task_struct* task, size_t* timeout_peri
         size_t bytes_not_copied_count = copy_from_user(&timeout_period, timeout_period_data, sizeof(timeout_period));
 
         if (bytes_not_copied_count > 0)
+        {
+            break;
+        }
+
+        // prevent the module from being closed from the outside while the timer is active as this might cause a system
+        // crash
+        if (!try_module_get(THIS_MODULE))
         {
             break;
         }
@@ -125,4 +138,13 @@ long ioctl_cancel_timeout_signal_request(struct task_struct* task)
     } while (false);
 
     return result;
+}
+
+void destroy(void)
+{
+    if (current_task)
+    {
+        trigger_timeout_signal();
+        reset();
+    }
 }

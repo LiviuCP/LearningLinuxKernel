@@ -22,7 +22,7 @@ static struct class* kernel_mutex_class = NULL;
 static struct cdev kernel_mutex_cdev;
 
 static int major_number = 0;
-static int is_device_open = 0;
+static bool is_device_open = false;
 
 static int device_open(struct inode*, struct file*);
 static int device_release(struct inode*, struct file*);
@@ -95,19 +95,27 @@ static void kernel_mutex_exit(void)
 
 static int device_open(struct inode* inode, struct file* file)
 {
-    int result = SUCCESS;
+    int result = -1;
 
     if (!is_device_open)
     {
         pr_info("%s: opening device\n", THIS_MODULE->name);
 
-        ++is_device_open;
-        try_module_get(THIS_MODULE);
+        is_device_open = try_module_get(THIS_MODULE);
+
+        if (is_device_open)
+        {
+            result = SUCCESS;
+        }
+        else
+        {
+            pr_err("%s: try_module_get() failed!\n", THIS_MODULE->name);
+        }
     }
     else
     {
         result = -EBUSY;
-        pr_warn("%s: device is busy\n", THIS_MODULE->name);
+        pr_err("%s: device is busy\n", THIS_MODULE->name);
     }
 
     return result;
@@ -117,7 +125,7 @@ static int device_release(struct inode* inode, struct file* file)
 {
     pr_info("%s: releasing device\n", THIS_MODULE->name);
 
-    --is_device_open;
+    is_device_open = false;
     module_put(THIS_MODULE);
 
     return SUCCESS;
