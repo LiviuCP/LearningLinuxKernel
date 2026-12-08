@@ -220,6 +220,7 @@ std::optional<std::string> StopWatch::Core::start(void (*printCallback)(size_t),
             break;
         }
 
+        printFn(currentTimeValueMs);
         status = RUNNING;
     } while (false);
 

@@ -26,6 +26,9 @@ constexpr size_t millisecondsInSecond{1000};
 constexpr size_t millisecondsSubScaleFactor{100};
 constexpr size_t minTwoDigitsValue{10};
 
+constexpr std::string_view elapsedTimeString{"Elapsed time:"};
+constexpr std::string_view remainingTimeString{"Remaining time:"};
+
 std::string previousTimeString;
 
 void printTimeUnit(std::ostream& out, size_t value, const std::string& terminatingStr,
@@ -107,7 +110,7 @@ int StopWatch::App::run(int argc, char** argv)
         }
 
         Utilities::clearScreen();
-        std::cout << "Elapsed time:\n\n";
+        std::cout << (parsingResult->reverse ? remainingTimeString : elapsedTimeString) << "\n\n";
 
         const std::optional<std::string> stopWatchStartErrorMessage{
             Core::start(printTimeCallback, stopCallback, *parsingResult)};
